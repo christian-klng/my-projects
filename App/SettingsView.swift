@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
-    let sync: SyncController?
+    let model: AppModel?
 
     var body: some View {
         VStack(spacing: 24) {
@@ -19,13 +19,51 @@ struct SettingsView: View {
             .labelsHidden()
             .frame(width: 200)
 
-            if let sync {
+            if let model {
                 Divider()
-                DatabaseForm(sync: sync)
+                DatabaseForm(sync: model.sync)
+                Divider()
+                GitHubTokenField(github: model.github)
             }
         }
         .frame(width: 340)
         .padding(28)
+    }
+}
+
+/// The token is only needed for private repositories.
+private struct GitHubTokenField: View {
+    let github: GitHubController
+
+    @State private var token = ""
+    @State private var failure: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                SecureField("GitHub Token", text: $token, prompt: Text("GitHub token"))
+                    .textFieldStyle(.roundedBorder)
+                    .labelsHidden()
+                    .help("Only needed for private repositories. Read access is enough.")
+                    .onSubmit(save)
+                Button("Save", systemImage: "checkmark", action: save)
+                    .labelStyle(.iconOnly)
+                    .disabled(token == github.token)
+                    .help("Save")
+            }
+            if let failure { Text(failure).font(.callout).foregroundStyle(.red) }
+        }
+        .onAppear { token = github.token }
+    }
+
+    private func save() {
+        do {
+            try github.setToken(token)
+            token = github.token
+            failure = nil
+        } catch {
+            failure = error.localizedDescription
+        }
     }
 }
 

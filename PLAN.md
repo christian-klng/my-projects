@@ -8,8 +8,8 @@
 | Lokale Daten | SQLite auf dem Mac (GRDB); die App liest und schreibt immer zuerst hier |
 | Datenbank | PostgreSQL, direkt aus der App (PostgresNIO), lokal oder auf einem Server |
 | Offline | Alles ohne Internet bearbeitbar, automatischer Abgleich bei Verbindung |
-| Verteilung | Öffentliches Repo `christian-klng/my-projects`, DMG über GitHub Releases |
-| Signatur | Zuerst ad hoc, Notarisierung vorbereitet und später über Secrets aktivierbar |
+| Verteilung | Quellcode im öffentlichen Repo `christian-klng/my-projects`, App und DMG werden lokal gebaut |
+| Signatur | Zuerst ad hoc, Notarisierung vorbereitet und später über Umgebungsvariablen aktivierbar |
 | UI-Sprache | Englisch, möglichst nur Symbole; Tooltips und VoiceOver-Labels erklären sie |
 
 **Voraussetzung: Xcode** (installiert). Die Command Line Tools allein reichen nicht, weil ihnen das
@@ -65,8 +65,9 @@ Annahme: „GitHub-Projekt“ meint ein Repository. Je Bereich optional `owner/n
 - **Immer:** letzte Release-Version, Tage seit dem letzten Commit.
 - **Bei großer Ansicht:** offene Issues, offene Pull Requests, CI-Status des Hauptzweigs.
 - Offline bleiben die zuletzt geladenen Angaben sichtbar.
-- Klick öffnet die passende GitHub-Seite. Aktualisierung beim Start und alle 15 Minuten.
-- Öffentliche Repos gehen ohne Token (60 Abfragen pro Stunde). Für private Repos ein
+- Klick öffnet die passende GitHub-Seite. Aktualisierung alle 15 Minuten, ohne Token bei mehr als
+  zwei Repos seltener, damit das Limit von GitHub (60 Abfragen pro Stunde) nie erreicht wird.
+- Öffentliche Repos gehen ohne Token. Für private Repos ein
   Fine-grained Token mit reinen Leserechten.
 
 ## 5. Daten und Synchronisierung
@@ -133,30 +134,28 @@ MyProjects.xcodeproj
 Support/           Info.plist
 App/               Einstieg, Fenster, Einstellungen, Assets, Icon
 Packages/Core/     Modelle, Pflanzenlogik, Layout, SQLite, Sync, PostgreSQL + Tests
-.github/workflows/ ci.yml (Build + Tests), release.yml (Tag v* → DMG → Release)
-scripts/           package.sh baut das DMG, lokal und in GitHub Actions
+scripts/           package.sh baut das DMG
 docker-compose.yml lokale Testdatenbank
 README.md          Installation, Datenbank einrichten
 ```
 
 ## 8. Umsetzung
 
-Stand 29.12.2026: Schritte 2 bis 6 sind umgesetzt. Bei Schritt 1 fehlt noch ein grüner CI-Lauf, weil
-GitHub bisher keinen Mac-Rechner zugeteilt hat.
+Stand 29.12.2026: Alle Schritte sind umgesetzt.
 
-1. **Fundament:** Repo, Xcode-Projekt, Icon, CI. *Fertig, wenn die leere App startet und CI grün ist.*
+1. **Fundament:** Repo, Xcode-Projekt, Icon. *Fertig, wenn die leere App startet.*
 2. **Lokale Daten:** SQLite, Migrationen, Warteschlange. *Fertig, wenn Tests jede Änderung nach einem Neustart wiederfinden.*
 3. **Bereiche und To-dos:** anlegen, bearbeiten, sortieren, Emoji, Farbe, Logo. *Fertig, wenn alles offline funktioniert.*
 4. **Synchronisierung:** PostgreSQL, Schlüsselbund, Abgleich, Konflikte, Statussymbol. *Fertig, wenn Tests mit zwei simulierten Macs, Verbindungsabbruch und doppeltem Senden gegen Postgres in Docker bestehen.*
 5. **Responsives Layout:** drei Stufen, hell und dunkel. *Fertig, wenn schmal, mittel und Vollbild geprüft sind.*
 6. **Pflanze:** Regeln mit Tests, Zeichnung, Animation. *Fertig, wenn auch Jahreswechsel und lange Pausen stimmen.*
 7. **GitHub-Infos:** Abfrage, Zwischenspeicher, Token. *Fertig, wenn öffentliche und private Repos funktionieren.*
-8. **Release 1.0:** DMG, README, Download-Test. *Fertig, wenn die geladene App auf deinem Mac startet.*
+8. **Version 1.0:** lokaler Build, DMG, README. *Fertig, wenn die App aus dem DMG auf deinem Mac startet.*
 
 ## 9. Bekannte Einschränkungen
 
-- Ohne Notarisierung musst du die App nach dem Download in „Datenschutz & Sicherheit“ freigeben,
-  bei Updates voraussichtlich erneut. Auch der Schlüsselbund kann nach Updates neu nachfragen.
+- Ohne Notarisierung kann macOS das DMG auf einem anderen Mac blockieren, bis du die App in
+  „Datenschutz & Sicherheit“ freigibst. Nach Updates kann der Schlüsselbund neu nachfragen.
 - Ändern zwei Macs offline dasselbe Feld, bleibt nur die spätere Fassung erhalten.
 - Nicht in 1.0: automatische Updates, mehrere Benutzer, iPhone-App.
 

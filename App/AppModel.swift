@@ -6,6 +6,7 @@ import SwiftUI
 final class AppModel {
     let store: LocalStore
     let sync: SyncController
+    let github: GitHubController
     private(set) var board = Board()
     /// Changes at least once a day, because the plants depend on the week.
     private(set) var now = Date.now
@@ -20,8 +21,12 @@ final class AppModel {
     var dragged: DragItem?
     var dropTarget: DropTarget?
 
-    init(store: LocalStore) {
+    /// The GitHub repositories of all projects.
+    var repositories: Set<String> { Set(board.projects.compactMap(\.project.githubRepo)) }
+
+    init(store: LocalStore, github: GitHubController) {
         self.store = store
+        self.github = github
         sync = SyncController(store: store)
     }
 
@@ -33,7 +38,10 @@ final class AppModel {
         if let path = UserDefaults.standard.string(forKey: "storeFolder") { folder = URL(filePath: path) }
         #endif
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return AppModel(store: try LocalStore(file: folder.appending(path: "store.sqlite")))
+        return AppModel(
+            store: try LocalStore(file: folder.appending(path: "store.sqlite")),
+            github: GitHubController(cacheFile: folder.appending(path: "github.json"))
+        )
     }
 
     func observeBoard() async {

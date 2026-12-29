@@ -105,19 +105,24 @@ struct ProjectHeader: View {
     var body: some View {
         HStack(spacing: 10) {
             Button { isPickingStyle = true } label: { ProjectLogo(project: project) }
-                .accessibilityLabel("Color and Logo")
-                .help("Color and Logo")
+                .accessibilityLabel("Color, Logo and GitHub")
+                .help("Color, Logo and GitHub")
                 .popover(isPresented: $isPickingStyle, arrowEdge: .bottom) { ProjectStylePicker(project: project) }
 
             if detail == .compact {
                 Text(project.title.isEmpty ? "Project" : project.title).font(.headline).lineLimit(1)
             } else {
-                EditableText(
-                    text: project.title, prompt: "Project", startsEditing: model.newProjectId == project.id
-                ) { title in
-                    model.perform { try $0.updateProject(project.id) { $0.title = title } }
+                VStack(alignment: .leading, spacing: 2) {
+                    EditableText(
+                        text: project.title, prompt: "Project", startsEditing: model.newProjectId == project.id
+                    ) { title in
+                        model.perform { try $0.updateProject(project.id) { $0.title = title } }
+                    }
+                    .font(detail == .large ? .title3.weight(.semibold) : .headline)
+                    if let repository = project.githubRepo {
+                        GitHubStatusView(repository: repository, isDetailed: detail == .large)
+                    }
                 }
-                .font(detail == .large ? .title3.weight(.semibold) : .headline)
             }
 
             Spacer(minLength: 0)
@@ -148,7 +153,7 @@ struct ProjectHeader: View {
         .contentShape(.rect)
         .onDrag { model.startDragging(.project(project.id)) }
         .contextMenu {
-            Button("Color and Logo", systemImage: "paintpalette") { isPickingStyle = true }
+            Button("Color, Logo and GitHub", systemImage: "paintpalette") { isPickingStyle = true }
             Button("New List", systemImage: "rectangle.stack.badge.plus", action: addList)
                 .disabled(content.lists.count >= TodoList.maximumPerProject)
             Divider()

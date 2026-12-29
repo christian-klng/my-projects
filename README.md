@@ -3,16 +3,19 @@
 A quiet macOS app for keeping all your projects in view: to-do lists, GitHub status and a small
 plant that grows when you get things done.
 
-> Early development. GitHub status is not built yet. See [PLAN.md](PLAN.md) (German) for what is coming.
-
 ## Install
 
-Requires macOS 26 or later. There is no release yet. Once there is one:
+Requires macOS 26 and Xcode 27. There are no downloads, you build the app on your Mac:
 
-1. Download the DMG from [Releases](https://github.com/christian-klng/my-projects/releases).
-2. Drag **My Projects** into **Applications** and open it.
-3. The app is not notarized yet, so macOS blocks the first launch. Allow it in
-   **System Settings → Privacy & Security → Open Anyway**.
+```bash
+scripts/package.sh
+```
+
+Open the DMG in `build/` and drag **My Projects** into **Applications**. For an update, pull the
+latest version, quit the app and do the same again.
+
+The app is not notarized. If you copy the DMG to another Mac, macOS may block the first launch. Allow
+it in **System Settings → Privacy & Security → Open Anyway**.
 
 ## Sync
 
@@ -26,6 +29,17 @@ PostgreSQL database in the settings (`⌘,`). Paste a URL such as
   authority, as databases in Coolify do, choose its CA certificate (PEM) in the settings.
 - Prefer a VPN over a publicly reachable database port.
 - The password is stored in your keychain.
+
+## GitHub
+
+Click the logo of a project and enter a repository as `owner/name` or paste its address. The project
+then shows the latest release and the days since the last commit. An opened project also shows open
+issues, open pull requests and whether the checks passed.
+
+Public repositories work right away. For private ones, create a
+[fine-grained token](https://github.com/settings/personal-access-tokens/new) with read access to
+Contents, Issues, Pull requests and Actions, and enter it in the settings. It is stored in your
+keychain.
 
 ## Develop
 
@@ -45,18 +59,8 @@ docker compose up -d
 TEST_DATABASE_URL="postgres://postgres:development@127.0.0.1:54340/postgres?sslmode=disable" swift test --package-path Packages/Core
 ```
 
-Build the DMG:
-
-```bash
-scripts/package.sh 0.1.0
-```
-
 - `App/` holds the user interface and the icon.
 - `Packages/Core/` holds the logic and its tests.
 
-## Release
-
-Pushing a tag such as `v0.1.0` builds the DMG and publishes it as a GitHub release.
-
-To sign and notarize releases, add these repository secrets: `CERTIFICATE_P12` (base64),
-`CERTIFICATE_PASSWORD`, `SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`.
+To sign and notarize the DMG, set `SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_TEAM_ID` and
+`APPLE_APP_PASSWORD` for `scripts/package.sh`.

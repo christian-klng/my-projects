@@ -45,7 +45,7 @@ struct ProjectLogo: View {
     }
 }
 
-/// Picks the color and the logo of a project.
+/// Picks the color, the logo and the GitHub repository of a project.
 struct ProjectStylePicker: View {
     @Environment(AppModel.self) private var model
     let project: Project
@@ -108,7 +108,10 @@ struct ProjectStylePicker: View {
                 }
             }
             .foregroundStyle(.secondary)
+            Divider()
+            GitHubRepositoryField(project: project)
         }
+        .frame(width: 8 * 28 + 7 * 6)
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)
         .padding(16)

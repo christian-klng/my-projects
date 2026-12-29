@@ -16,6 +16,9 @@ struct MyProjectsApp: App {
                         .task { await model.observeBoard() }
                         .task { await model.observeDays() }
                         .task { await model.sync.run() }
+                        .task(id: GitHubUpdate(repositories: model.repositories, token: model.github.tokenVersion)) {
+                            await model.github.keepUpdated(model.repositories)
+                        }
                         .failureAlert(model)
                 case .failure(let error):
                     // Without its data the app cannot do anything useful.
@@ -30,10 +33,16 @@ struct MyProjectsApp: App {
         .defaultSize(width: 1100, height: 720)
 
         Settings {
-            SettingsView(sync: try? launch.get().sync)
+            SettingsView(model: try? launch.get())
                 .preferredColorScheme(appearance.colorScheme)
         }
     }
+}
+
+/// The updates start again when one of these changes.
+private struct GitHubUpdate: Equatable {
+    let repositories: Set<String>
+    let token: Int
 }
 
 private extension View {
