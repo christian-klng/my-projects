@@ -23,6 +23,7 @@ struct ProjectCard: View {
         card
             .overlay { if model.dropTarget == .project(content.id) { highlight } }
             .areaDrop(list: content.lists.first)
+            .modifier(ProjectDrag(project: content.project))
             .environment(\.projectId, content.id)
     }
 
@@ -151,7 +152,6 @@ struct ProjectHeader: View {
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)
         .contentShape(.rect)
-        .onDrag { model.startDragging(.project(project.id)) }
         .contextMenu {
             Button("Color, Logo and GitHub", systemImage: "paintpalette") { isPickingStyle = true }
             Button("New List", systemImage: "rectangle.stack.badge.plus") { model.createList(in: project.id) }

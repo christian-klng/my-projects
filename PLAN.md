@@ -18,7 +18,8 @@ Plugin für SwiftUI-Makros fehlt.
 ## 2. Oberfläche
 
 ### Hauptseite
-- Raster aus Bereichen; die Spaltenzahl folgt der Fensterbreite. Reihenfolge per Drag and Drop.
+- Raster aus Bereichen; die Spaltenzahl folgt der Fensterbreite. Reihenfolge per Drag and Drop;
+  ein Bereich lässt sich an jeder freien Stelle greifen.
 - Toolbar nur mit Symbolen: Bereich hinzufügen, Sync-Status (synchron, läuft, offline, Fehler).
   Ein Klick darauf gleicht sofort ab. Einstellungen über `⌘,`.
 - Hell/Dunkel folgt dem System und lässt sich in den Einstellungen fest wählen.

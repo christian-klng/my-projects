@@ -125,6 +125,27 @@ private struct AreaDrop: ViewModifier {
     }
 }
 
+/// Lets a project be dragged by any part of its card. To-dos inside it are still dragged on their own.
+struct ProjectDrag: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let project: Project
+
+    func body(content: Content) -> some View {
+        if model.projectInView == nil {
+            content.onDrag { model.startDragging(.project(project.id)) } preview: {
+                HStack(spacing: 10) {
+                    ProjectLogo(project: project)
+                    Text(project.title.isEmpty ? "Project" : project.title).font(.headline)
+                }
+                .padding(10)
+            }
+        } else {
+            // There is no other place to drag it to.
+            content
+        }
+    }
+}
+
 struct InsertionLine: View {
     @Environment(AppModel.self) private var model
     let target: DropTarget
