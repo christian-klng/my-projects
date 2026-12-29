@@ -1,0 +1,43 @@
+#!/bin/bash
+# Builds the app and packs it into build/My-Projects-<version>.dmg.
+# Usage: scripts/package.sh <version>
+#
+# Signs ad hoc by default. Set SIGNING_IDENTITY to sign with a Developer ID certificate, and also
+# APPLE_ID, APPLE_TEAM_ID and APPLE_APP_PASSWORD to notarize the DMG.
+set -euo pipefail
+
+version="${1:?Usage: scripts/package.sh <version>}"
+identity="${SIGNING_IDENTITY:-}"
+cd "$(dirname "$0")/.."
+
+build="$PWD/build"
+app="$build/DerivedData/Build/Products/Release/My Projects.app"
+dmg="$build/My-Projects-$version.dmg"
+
+xcodebuild -quiet \
+  -project MyProjects.xcodeproj -scheme MyProjects -configuration Release \
+  -destination 'generic/platform=macOS' -derivedDataPath "$build/DerivedData" \
+  MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER:-1}" \
+  build
+
+if [[ -n "$identity" ]]; then
+  codesign --force --options runtime --timestamp --sign "$identity" "$app"
+fi
+codesign --verify --strict "$app"
+
+staging="$(mktemp -d)"
+trap 'rm -rf "$staging"' EXIT
+ditto "$app" "$staging/My Projects.app"
+ln -s /Applications "$staging/Applications"
+hdiutil create -quiet -ov -volname "My Projects" -srcfolder "$staging" -format UDZO "$dmg"
+
+if [[ -n "$identity" ]]; then
+  codesign --timestamp --sign "$identity" "$dmg"
+  if [[ -n "${APPLE_ID:-}" ]]; then
+    xcrun notarytool submit "$dmg" --wait \
+      --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD"
+    xcrun stapler staple "$dmg"
+  fi
+fi
+
+echo "$dmg"
