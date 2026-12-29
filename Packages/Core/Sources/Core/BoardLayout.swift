@@ -87,11 +87,24 @@ public struct ListsLayout: Equatable, Sendable {
     public let columns: Int
     /// The number of lines below the title of each list.
     public let lines: Int
+    private let count: Int
+    /// The free room below the last row of lists.
+    private let remainder: CGFloat
 
     public init(lists count: Int, in size: CGSize) {
+        self.count = count
         columns = max(1, min(count, Int((size.width + Self.spacing) / (Self.minimumWidth + Self.spacing))))
         let rows = CGFloat(max(1, (count + columns - 1) / columns))
         let height = (size.height - (rows - 1) * Self.spacing) / rows
         lines = max(0, Int((height - Self.headerHeight) / Self.rowHeight))
+        let used = Self.headerHeight + CGFloat(lines) * Self.rowHeight
+        remainder = size.height - rows * used - (rows - 1) * Self.spacing
+    }
+
+    /// How many of the last lines of a list are beside something of this height in the bottom right corner.
+    /// The title counts as a line, too.
+    public func linesBesideCorner(ofHeight height: CGFloat, list index: Int) -> Int {
+        guard index == count - 1, count.isMultiple(of: columns) else { return 0 }
+        return min(lines + 1, max(0, Int(((height - remainder) / Self.rowHeight).rounded(.up))))
     }
 }

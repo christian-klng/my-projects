@@ -8,6 +8,9 @@ struct TodoListView: View {
     let color: Color
     /// How many lines fit below the title. Without a limit, everything is shown.
     var lines: Int?
+    /// How many of the last lines, including the title, end earlier, because something else is beside them.
+    var shortLines = 0
+    var shortLineInset: CGFloat = 0
     /// Shows the whole project.
     var onOpen: () -> Void = {}
 
@@ -23,11 +26,13 @@ struct TodoListView: View {
                 TodoRow(todo: todo, color: color, lineLimit: lines == nil ? 3 : 1)
                     .frame(height: lines == nil ? nil : ListsLayout.rowHeight)
                     .onDrag { model.startDragging(.todo(todo.id)) }
+                    .padding(.trailing, inset(ofLine: index))
                     .todoRowDrop(listId: content.id, index: index, isLast: index == visible.count - 1)
             }
             if visible.count < lines ?? .max {
                 NewTodoField(listId: content.id)
                     .frame(height: lines == nil ? nil : ListsLayout.rowHeight)
+                    .padding(.trailing, inset(ofLine: visible.count))
                     .overlay(alignment: .top) {
                         if content.open.isEmpty { InsertionLine(target: .todo(listId: content.id, index: 0)) }
                     }
@@ -37,6 +42,11 @@ struct TodoListView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .contentShape(.rect)
         .areaDrop(list: content)
+    }
+
+    private func inset(ofLine index: Int) -> CGFloat {
+        guard let lines, index >= lines - shortLines else { return 0 }
+        return shortLineInset
     }
 
     private var header: some View {
@@ -56,6 +66,7 @@ struct TodoListView: View {
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(.secondary)
         .padding(.horizontal, 6)
+        .padding(.trailing, inset(ofLine: -1))
         .frame(height: ListsLayout.headerHeight, alignment: .center)
         .contentShape(.rect)
         .contextMenu {

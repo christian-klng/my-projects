@@ -6,8 +6,12 @@ struct ProjectCard: View {
     let content: Board.ProjectContent
     let detail: BoardLayout.Detail
 
+    /// Whether a large card has so many to-dos that they need to make room for the plant.
+    @State private var listsReachPlant = false
+
     private var lists: [TodoList] { content.lists.map(\.list) }
     private var color: Color { content.project.color.color }
+    private var plantHeight: CGFloat { detail == .large ? 72 : 48 }
 
     /// To-dos dropped outside of a list go to the end of the first one.
     private var isTodoTarget: Bool {
@@ -41,8 +45,15 @@ struct ProjectCard: View {
                         }
                     }
                     .scrollBounceBehavior(.basedOnSize)
+                    .contentMargins(
+                        .trailing, listsReachPlant ? PlantView.width(forHeight: plantHeight) : 0, for: .scrollContent
+                    )
+                    .onScrollGeometryChange(for: Bool.self) {
+                        $0.contentSize.height > $0.containerSize.height - plantHeight
+                    } action: { listsReachPlant = $1 }
                 }
             }
+            .overlay(alignment: .bottomTrailing) { ProjectPlant(content: content, height: plantHeight) }
             .padding(16)
             .cardBackground()
         case .medium:
@@ -51,7 +62,12 @@ struct ProjectCard: View {
                 GeometryReader { geometry in
                     let layout = ListsLayout(lists: lists.count, in: geometry.size)
                     listGrid(columns: layout.columns, spacing: ListsLayout.spacing) { list in
-                        TodoListView(content: list, siblings: lists, color: color, lines: layout.lines, onOpen: open)
+                        let index = lists.firstIndex { $0.id == list.id } ?? 0
+                        TodoListView(
+                            content: list, siblings: lists, color: color, lines: layout.lines,
+                            shortLines: layout.linesBesideCorner(ofHeight: plantHeight, list: index),
+                            shortLineInset: PlantView.width(forHeight: plantHeight), onOpen: open
+                        )
                             .frame(
                                 height: ListsLayout.headerHeight + CGFloat(layout.lines) * ListsLayout.rowHeight,
                                 alignment: .top
@@ -59,6 +75,7 @@ struct ProjectCard: View {
                     }
                 }
             }
+            .overlay(alignment: .bottomTrailing) { ProjectPlant(content: content, height: plantHeight) }
             .padding(14)
             .cardBackground()
         case .compact:
@@ -90,6 +107,19 @@ struct ProjectCard: View {
 
     private func open() {
         withAnimation(.snappy) { model.openedProjectId = content.id }
+    }
+}
+
+private struct ProjectPlant: View {
+    @Environment(AppModel.self) private var model
+    let content: Board.ProjectContent
+    let height: CGFloat
+
+    var body: some View {
+        PlantView(
+            plant: Plant(createdAt: content.project.createdAt, completions: content.completions, now: model.now),
+            color: content.project.color.color, height: height
+        )
     }
 }
 
@@ -144,10 +174,8 @@ struct ProjectHeader: View {
             case .compact:
                 counts
             }
-            PlantView(
-                plant: Plant(createdAt: project.createdAt, completions: content.completions, now: model.now),
-                color: project.color.color, height: detail == .large ? 60 : 40
-            )
+            // Larger cards have the plant in their bottom corner.
+            if detail == .compact { ProjectPlant(content: content, height: 40) }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)

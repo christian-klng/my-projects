@@ -28,8 +28,8 @@ Plugin für SwiftUI-Makros fehlt.
 ### Ein Bereich in drei Stufen
 | Stufe | Wann | Inhalt |
 |---|---|---|
-| Groß | viel Platz | Kopf, GitHub-Zeile, bis zu 4 Listen mit allen Einträgen, Pflanze |
-| Mittel | normal | Kopf, GitHub-Kurzinfo, Listen mit den obersten Einträgen und „+n“, Pflanze |
+| Groß | viel Platz | Kopf, GitHub-Zeile, bis zu 4 Listen mit allen Einträgen, Pflanze rechts unten |
+| Mittel | normal | Kopf, GitHub-Kurzinfo, Listen mit den obersten Einträgen und „+n“, Pflanze rechts unten |
 | Kompakt | wenig Platz | Logo, Titel, Pflanze, Zahl offener und dringender To-dos |
 
 Die Stufe ergibt sich aus Fenstergröße und Anzahl der Bereiche. Ein Klick auf einen kompakten

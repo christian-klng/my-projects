@@ -10,13 +10,15 @@ struct PlantView: View {
 
     var body: some View {
         PlantDrawing(stage: Double(plant.stage), color: color)
-            .frame(width: height * 0.85, height: height)
+            .frame(width: Self.width(forHeight: height), height: height)
             .animation(reduceMotion ? nil : .spring(duration: 1, bounce: 0.4), value: plant.stage)
             .accessibilityElement()
             .accessibilityLabel("Plant, size \(plant.stage + 1) of \(Plant.lastStage + 1)")
             .accessibilityValue(help)
             .help(help)
     }
+
+    static func width(forHeight height: CGFloat) -> CGFloat { height * 0.85 }
 
     private var help: String { "\(plant.completedThisWeek) done this week" }
 }

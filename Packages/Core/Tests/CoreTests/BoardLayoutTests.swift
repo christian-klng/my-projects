@@ -55,4 +55,19 @@ struct BoardLayoutTests {
         #expect(four.lines == 1)
         #expect(ListsLayout(lists: 4, in: CGSize(width: 600, height: 140)).columns == 4)
     }
+
+    @Test func onlyLinesInTheCornerMakeRoom() {
+        // 24 for the title, four lines of 24 and 20 to spare.
+        let one = ListsLayout(lists: 1, in: CGSize(width: 240, height: 140))
+        #expect(one.linesBesideCorner(ofHeight: 20, list: 0) == 0)
+        #expect(one.linesBesideCorner(ofHeight: 44, list: 0) == 1)
+        #expect(one.linesBesideCorner(ofHeight: 48, list: 0) == 2)
+        #expect(one.linesBesideCorner(ofHeight: 500, list: 0) == 5)
+
+        let four = ListsLayout(lists: 4, in: CGSize(width: 260, height: 140))
+        #expect((0..<4).map { four.linesBesideCorner(ofHeight: 48, list: $0) } == [0, 0, 0, 1])
+        // With three lists in two columns, the corner is free.
+        let three = ListsLayout(lists: 3, in: CGSize(width: 260, height: 140))
+        #expect((0..<3).map { three.linesBesideCorner(ofHeight: 48, list: $0) } == [0, 0, 0])
+    }
 }
