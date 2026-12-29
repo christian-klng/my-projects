@@ -18,6 +18,11 @@ final class AppModel {
     /// A project that fills the window.
     var openedProjectId: UUID?
 
+    /// The only project on screen. `nil` when several are visible.
+    var projectInView: Board.ProjectContent? {
+        board.projects.first { $0.id == openedProjectId } ?? (board.projects.count == 1 ? board.projects.first : nil)
+    }
+
     var dragged: DragItem?
     var dropTarget: DropTarget?
 

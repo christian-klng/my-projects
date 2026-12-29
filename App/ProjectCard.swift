@@ -127,6 +127,10 @@ struct ProjectHeader: View {
 
             Spacer(minLength: 0)
 
+            // A project that is alone on screen has this button in the toolbar.
+            if detail != .compact, model.projectInView == nil, content.hasRoomForList {
+                NewListButton(project: content).foregroundStyle(.secondary)
+            }
             switch detail {
             case .large:
                 EmptyView()
@@ -184,6 +188,17 @@ private struct TightLabelStyle: LabelStyle {
             configuration.icon
             configuration.title
         }
+    }
+}
+
+struct NewListButton: View {
+    @Environment(AppModel.self) private var model
+    let project: Board.ProjectContent
+
+    var body: some View {
+        Button("New List", systemImage: "rectangle.stack.badge.plus") { model.createList(in: project.id) }
+            .disabled(!project.hasRoomForList)
+            .help("New List")
     }
 }
 
