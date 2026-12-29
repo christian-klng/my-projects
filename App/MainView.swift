@@ -42,10 +42,34 @@ struct MainView: View {
             ToolbarSpacer(.flexible)
             ToolbarItemGroup {
                 SyncButton(sync: model.sync)
+                newListButton
                 Button("New Project", systemImage: "plus", action: model.createProject)
                     .keyboardShortcut("n")
                     .help("New Project")
             }
+        }
+    }
+
+    /// Adds a list to the project in view. With several projects in view, a menu asks for which one.
+    @ViewBuilder
+    private var newListButton: some View {
+        let symbol = "rectangle.stack.badge.plus"
+        if let project = opened ?? (projects.count == 1 ? projects.first : nil) {
+            Button("New List", systemImage: symbol) { model.createList(in: project.id) }
+                .disabled(!project.hasRoomForList)
+                .help("New List")
+        } else if !projects.isEmpty {
+            Menu("New List", systemImage: symbol) {
+                ForEach(projects) { content in
+                    let title = content.project.title
+                    Button(title.isEmpty ? "Project" : title, systemImage: content.project.symbol) {
+                        model.createList(in: content.id)
+                    }
+                    .disabled(!content.hasRoomForList)
+                }
+            }
+            .menuIndicator(.hidden)
+            .help("New List")
         }
     }
 

@@ -129,11 +129,7 @@ struct ProjectHeader: View {
 
             switch detail {
             case .large:
-                if content.lists.count < TodoList.maximumPerProject {
-                    Button("New List", systemImage: "rectangle.stack.badge.plus", action: addList)
-                        .foregroundStyle(.secondary)
-                        .help("New List")
-                }
+                EmptyView()
             case .medium:
                 Button("Open", systemImage: "arrow.up.left.and.arrow.down.right") {
                     withAnimation(.snappy) { model.openedProjectId = project.id }
@@ -154,8 +150,8 @@ struct ProjectHeader: View {
         .onDrag { model.startDragging(.project(project.id)) }
         .contextMenu {
             Button("Color, Logo and GitHub", systemImage: "paintpalette") { isPickingStyle = true }
-            Button("New List", systemImage: "rectangle.stack.badge.plus", action: addList)
-                .disabled(content.lists.count >= TodoList.maximumPerProject)
+            Button("New List", systemImage: "rectangle.stack.badge.plus") { model.createList(in: project.id) }
+                .disabled(!content.hasRoomForList)
             Divider()
             Button("Delete", systemImage: "trash", role: .destructive) { isConfirmingDeletion = true }
         }
@@ -180,10 +176,6 @@ struct ProjectHeader: View {
         .labelStyle(TightLabelStyle())
         .font(.callout.monospacedDigit())
     }
-
-    private func addList() {
-        model.perform { try $0.createList(in: project.id) }
-    }
 }
 
 private struct TightLabelStyle: LabelStyle {
@@ -193,6 +185,10 @@ private struct TightLabelStyle: LabelStyle {
             configuration.title
         }
     }
+}
+
+extension Board.ProjectContent {
+    var hasRoomForList: Bool { lists.count < TodoList.maximumPerProject }
 }
 
 extension View {

@@ -38,7 +38,7 @@ issues, open pull requests and whether the checks passed.
 
 Public repositories work right away. For private ones, create a
 [fine-grained token](https://github.com/settings/personal-access-tokens/new) with read access to
-Contents, Issues, Pull requests and Actions, and enter it in the settings. It is stored in your
+Contents, Pull requests and Actions, and enter it in the settings. It is stored in your
 keychain.
 
 ## Develop

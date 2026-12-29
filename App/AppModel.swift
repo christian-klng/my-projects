@@ -30,11 +30,12 @@ final class AppModel {
         sync = SyncController(store: store)
     }
 
-    /// Opens the store in the user's Application Support folder. Debug builds can use another folder
-    /// with the launch argument `-storeFolder <path>`.
+    /// Opens the store in the user's Application Support folder. Debug builds never touch the real data
+    /// and can use any folder with the launch argument `-storeFolder <path>`.
     static func open() throws -> AppModel {
         var folder = URL.applicationSupportDirectory.appending(path: "My Projects")
         #if DEBUG
+        folder = URL.applicationSupportDirectory.appending(path: "My Projects Debug")
         if let path = UserDefaults.standard.string(forKey: "storeFolder") { folder = URL(filePath: path) }
         #endif
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -70,6 +71,10 @@ final class AppModel {
             failure = error.localizedDescription
             return nil
         }
+    }
+
+    func createList(in projectId: UUID) {
+        perform { try $0.createList(in: projectId) }
     }
 
     func createProject() {
