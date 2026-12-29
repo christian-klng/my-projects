@@ -77,15 +77,18 @@ Annahme: „GitHub-Projekt“ meint ein Repository. Je Bereich optional `owner/n
 projects  id, title, color, symbol, logo (bytea), github_repo, position,
           created_at, deleted_at
 lists     id, project_id, title, position, created_at, deleted_at
-todos     id, list_id, project_id, title, emoji, is_urgent, position,
+todos     id, list_id, title, emoji, is_urgent, position,
           completed_at, created_at, deleted_at
 schema_migrations  version, applied_at
 ```
 
-Dazu kommen Sync-Angaben: in PostgreSQL je Feld Änderungszeit und Gerät sowie je Zeile eine
-fortlaufende Revision, lokal eine Warteschlange noch nicht übertragener Änderungen.
+Dazu kommen Sync-Angaben: je Feld Änderungszeit und Gerät, lokal außerdem, ob das Feld noch zu
+übertragen ist, und in PostgreSQL je Zeile eine fortlaufende Revision. In PostgreSQL liegt alles in
+einem eigenen Schema `my_projects`, damit es keinen anderen Tabellen in die Quere kommt.
 
 - Die App legt Tabellen beim ersten Verbinden an und führt spätere Migrationen selbst aus.
+- Beim Löschen einer Liste oder eines Bereichs wird nur dieser selbst markiert. So zählen darin
+  erledigte To-dos weiter für die Pflanze.
 - IDs entstehen auf dem Mac (UUID), damit neue Einträge offline angelegt werden können.
 - Höchstens 4 Listen pro Bereich, begrenzt in der App. Die Datenbank lehnt überzählige Listen
   nicht ab, damit ein Abgleich nie daran hängen bleibt.
@@ -94,7 +97,7 @@ fortlaufende Revision, lokal eine Warteschlange noch nicht übertragener Änderu
 ### Offline arbeiten
 - Bereiche, Listen und To-dos lassen sich offline vollständig anlegen, bearbeiten, verschieben,
   abschließen und löschen. Auch die Pflanze rechnet lokal weiter.
-- Jede Änderung wird zusammen mit ihrem Warteschlangen-Eintrag in einem Schritt lokal gespeichert.
+- Jede Änderung wird zusammen mit dem Vermerk „noch zu übertragen“ in einem Schritt lokal gespeichert.
   Sie übersteht damit Neustart und Absturz.
 - Die App funktioniert auch ganz ohne eingerichtete Datenbank. Wird später eine verbunden, werden
   lokale und vorhandene Einträge zusammengeführt.
@@ -104,16 +107,19 @@ fortlaufende Revision, lokal eine Warteschlange noch nicht übertragener Änderu
   werden beim Aktivieren der App und alle 30 Sekunden geholt.
 - **Nach einer Unterbrechung:** Der Abgleich startet von selbst, sobald die Datenbank wieder
   erreichbar ist. Bei Fehlern folgen neue Versuche mit wachsendem Abstand.
-- **Keine Doppelungen:** Jede Änderung hat eine eigene ID und kann gefahrlos erneut gesendet
-  werden. Sie verlässt die Warteschlange erst nach Bestätigung durch die Datenbank.
+- **Keine Doppelungen:** Eine Änderung kann gefahrlos erneut gesendet werden. Sie gilt erst als
+  übertragen, wenn die Datenbank sie bestätigt hat.
+- **Neue oder zurückgesetzte Datenbank:** Die App erkennt das und gleicht alle Felder neu ab.
 - **Konflikte auf mehreren Macs:** Verschiedene Felder desselben Eintrags werden zusammengeführt.
-  Beim selben Feld gewinnt die spätere Änderung nach der Uhr des jeweiligen Macs.
+  Beim selben Feld gewinnt die spätere Änderung nach der Uhr des jeweiligen Macs. Wer eine Änderung
+  schon gesehen hat und danach bearbeitet, gewinnt auch mit falsch gehender Uhr.
 - **Löschen:** Einträge werden nur als gelöscht markiert, damit andere Macs davon erfahren.
   Löschen gewinnt gegen gleichzeitiges Bearbeiten.
 
 **Coolify:** eigener Datenbanknutzer nur für diese Datenbank, TLS mit Zertifikatsprüfung (eigenes
 CA-Zertifikat importierbar), Backups an. Am besten nur über VPN erreichbar statt über einen
-öffentlichen Port.
+öffentlichen Port. Mit importiertem CA-Zertifikat vertraut die App nur diesem und vergleicht den
+Servernamen nicht, weil selbst ausgestellte Zertifikate ihn oft nicht enthalten.
 
 ## 6. App-Icon
 
@@ -124,8 +130,9 @@ Composer entstehen die Varianten für hell, dunkel und getönt.
 
 ```
 MyProjects.xcodeproj
+Support/           Info.plist
 App/               Einstieg, Fenster, Einstellungen, Assets, Icon
-Packages/Core/     Modelle, Pflanzenlogik, SQLite, Sync, PostgreSQL, GitHub-Client + Tests
+Packages/Core/     Modelle, Pflanzenlogik, Layout, SQLite, Sync, PostgreSQL + Tests
 .github/workflows/ ci.yml (Build + Tests), release.yml (Tag v* → DMG → Release)
 scripts/           package.sh baut das DMG, lokal und in GitHub Actions
 docker-compose.yml lokale Testdatenbank
@@ -133,6 +140,9 @@ README.md          Installation, Datenbank einrichten
 ```
 
 ## 8. Umsetzung
+
+Stand 29.12.2026: Schritte 2 bis 6 sind umgesetzt. Bei Schritt 1 fehlt noch ein grüner CI-Lauf, weil
+GitHub bisher keinen Mac-Rechner zugeteilt hat.
 
 1. **Fundament:** Repo, Xcode-Projekt, Icon, CI. *Fertig, wenn die leere App startet und CI grün ist.*
 2. **Lokale Daten:** SQLite, Migrationen, Warteschlange. *Fertig, wenn Tests jede Änderung nach einem Neustart wiederfinden.*

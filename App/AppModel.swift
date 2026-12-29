@@ -1,0 +1,70 @@
+import Core
+import SwiftUI
+
+/// The state of the app. Views read the board from here and change it through `perform`.
+@Observable
+final class AppModel {
+    let store: LocalStore
+    let sync: SyncController
+    private(set) var board = Board()
+    /// Changes at least once a day, because the plants depend on the week.
+    private(set) var now = Date.now
+    /// Shown as an alert.
+    var failure: String?
+    /// A project that was just created, so its title starts in editing mode.
+    var newProjectId: UUID?
+
+    /// A project that fills the window.
+    var openedProjectId: UUID?
+
+    var dragged: DragItem?
+    var dropTarget: DropTarget?
+
+    init(store: LocalStore) {
+        self.store = store
+        sync = SyncController(store: store)
+    }
+
+    /// Opens the store in the user's Application Support folder. Debug builds can use another folder
+    /// with the launch argument `-storeFolder <path>`.
+    static func open() throws -> AppModel {
+        var folder = URL.applicationSupportDirectory.appending(path: "My Projects")
+        #if DEBUG
+        if let path = UserDefaults.standard.string(forKey: "storeFolder") { folder = URL(filePath: path) }
+        #endif
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return AppModel(store: try LocalStore(file: folder.appending(path: "store.sqlite")))
+    }
+
+    func observeBoard() async {
+        do {
+            for try await board in store.boards() {
+                now = .now
+                withAnimation(.snappy) { self.board = board }
+            }
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+
+    func observeDays() async {
+        for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged) { now = .now }
+    }
+
+    @discardableResult
+    func perform<Result>(_ change: (LocalStore) throws -> Result) -> Result? {
+        do {
+            return try change(store)
+        } catch LocalStore.Failure.notFound {
+            // Another Mac deleted the item a moment ago. The board already shows that.
+            return nil
+        } catch {
+            failure = error.localizedDescription
+            return nil
+        }
+    }
+
+    func createProject() {
+        newProjectId = perform { try $0.createProject(title: "") }?.id
+    }
+}

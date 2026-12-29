@@ -1,0 +1,9 @@
+# A PostgreSQL database for development and tests. See README.md.
+name: my-projects
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: development
+    ports:
+      - "127.0.0.1:54340:5432"

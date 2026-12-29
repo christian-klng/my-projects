@@ -1,0 +1,207 @@
+import Core
+import SwiftUI
+
+struct ProjectCard: View {
+    @Environment(AppModel.self) private var model
+    let content: Board.ProjectContent
+    let detail: BoardLayout.Detail
+
+    private var lists: [TodoList] { content.lists.map(\.list) }
+    private var color: Color { content.project.color.color }
+
+    /// To-dos dropped outside of a list go to the end of the first one.
+    private var isTodoTarget: Bool {
+        guard let list = content.lists.first else { return false }
+        return model.dropTarget == .todo(listId: list.id, index: list.open.count)
+    }
+
+    private var highlight: some View {
+        RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.tint, lineWidth: 2.5)
+    }
+
+    var body: some View {
+        card
+            .overlay { if model.dropTarget == .project(content.id) { highlight } }
+            .areaDrop(list: content.lists.first)
+            .environment(\.projectId, content.id)
+    }
+
+    @ViewBuilder
+    private var card: some View {
+        switch detail {
+        case .large:
+            VStack(alignment: .leading, spacing: 14) {
+                ProjectHeader(content: content, detail: detail)
+                GeometryReader { geometry in
+                    let columns = max(1, min(lists.count, Int((geometry.size.width + 16) / (190 + 16))))
+                    ScrollView {
+                        listGrid(columns: columns, spacing: 16) { list in
+                            TodoListView(content: list, siblings: lists, color: color)
+                        }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+            }
+            .padding(16)
+            .cardBackground()
+        case .medium:
+            VStack(alignment: .leading, spacing: 8) {
+                ProjectHeader(content: content, detail: detail)
+                GeometryReader { geometry in
+                    let layout = ListsLayout(lists: lists.count, in: geometry.size)
+                    listGrid(columns: layout.columns, spacing: ListsLayout.spacing) { list in
+                        TodoListView(content: list, siblings: lists, color: color, lines: layout.lines, onOpen: open)
+                            .frame(
+                                height: ListsLayout.headerHeight + CGFloat(layout.lines) * ListsLayout.rowHeight,
+                                alignment: .top
+                            )
+                    }
+                }
+            }
+            .padding(14)
+            .cardBackground()
+        case .compact:
+            compact
+        }
+    }
+
+    private func listGrid(
+        columns: Int, spacing: CGFloat, @ViewBuilder list: @escaping (Board.ListContent) -> some View
+    ) -> some View {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: columns),
+            alignment: .leading, spacing: spacing
+        ) {
+            ForEach(content.lists, content: list)
+        }
+    }
+
+    private var compact: some View {
+        ProjectHeader(content: content, detail: detail)
+            .padding(.horizontal, 14)
+            .frame(maxHeight: .infinity)
+            .cardBackground()
+            .contentShape(.rect)
+            .onTapGesture(perform: open)
+            .accessibilityAction(named: "Open", open)
+            .overlay { if isTodoTarget { highlight } }
+    }
+
+    private func open() {
+        withAnimation(.snappy) { model.openedProjectId = content.id }
+    }
+}
+
+struct ProjectHeader: View {
+    @Environment(AppModel.self) private var model
+    let content: Board.ProjectContent
+    let detail: BoardLayout.Detail
+
+    @State private var isPickingStyle = false
+    @State private var isConfirmingDeletion = false
+
+    private var project: Project { content.project }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button { isPickingStyle = true } label: { ProjectLogo(project: project) }
+                .accessibilityLabel("Color and Logo")
+                .help("Color and Logo")
+                .popover(isPresented: $isPickingStyle, arrowEdge: .bottom) { ProjectStylePicker(project: project) }
+
+            if detail == .compact {
+                Text(project.title.isEmpty ? "Project" : project.title).font(.headline).lineLimit(1)
+            } else {
+                EditableText(
+                    text: project.title, prompt: "Project", startsEditing: model.newProjectId == project.id
+                ) { title in
+                    model.perform { try $0.updateProject(project.id) { $0.title = title } }
+                }
+                .font(detail == .large ? .title3.weight(.semibold) : .headline)
+            }
+
+            Spacer(minLength: 0)
+
+            switch detail {
+            case .large:
+                if content.lists.count < TodoList.maximumPerProject {
+                    Button("New List", systemImage: "rectangle.stack.badge.plus", action: addList)
+                        .foregroundStyle(.secondary)
+                        .help("New List")
+                }
+            case .medium:
+                Button("Open", systemImage: "arrow.up.left.and.arrow.down.right") {
+                    withAnimation(.snappy) { model.openedProjectId = project.id }
+                }
+                .foregroundStyle(.secondary)
+                .help("Open")
+            case .compact:
+                counts
+            }
+            PlantView(
+                plant: Plant(createdAt: project.createdAt, completions: content.completions, now: model.now),
+                color: project.color.color, height: detail == .large ? 60 : 40
+            )
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .contentShape(.rect)
+        .onDrag { model.startDragging(.project(project.id)) }
+        .contextMenu {
+            Button("Color and Logo", systemImage: "paintpalette") { isPickingStyle = true }
+            Button("New List", systemImage: "rectangle.stack.badge.plus", action: addList)
+                .disabled(content.lists.count >= TodoList.maximumPerProject)
+            Divider()
+            Button("Delete", systemImage: "trash", role: .destructive) { isConfirmingDeletion = true }
+        }
+        .confirmationDialog("Delete this project and its to-dos?", isPresented: $isConfirmingDeletion) {
+            Button("Delete", role: .destructive) { model.perform { try $0.deleteProject(project.id) } }
+        }
+    }
+
+    private var counts: some View {
+        let open = content.lists.flatMap(\.open)
+        let urgent = open.count(where: \.isUrgent)
+        return HStack(spacing: 8) {
+            if urgent > 0 {
+                Label { Text(urgent, format: .number) } icon: { Image(systemName: "exclamationmark.circle.fill") }
+                    .foregroundStyle(.red)
+                    .accessibilityLabel("\(urgent) urgent")
+            }
+            Label { Text(open.count, format: .number) } icon: { Image(systemName: "circle") }
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("\(open.count) open")
+        }
+        .labelStyle(TightLabelStyle())
+        .font(.callout.monospacedDigit())
+    }
+
+    private func addList() {
+        model.perform { try $0.createList(in: project.id) }
+    }
+}
+
+private struct TightLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+extension View {
+    func cardBackground() -> some View { modifier(CardBackground()) }
+}
+
+private struct CardBackground: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        content
+            .background(colorScheme == .dark ? Color(white: 0.17) : .white, in: shape)
+            .overlay { shape.strokeBorder(.primary.opacity(0.08)) }
+            .shadow(color: .black.opacity(0.05), radius: 8, y: 2)
+    }
+}
