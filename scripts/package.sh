@@ -34,6 +34,9 @@ codesign --verify --strict "$app"
 staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
 ditto "$app" "$staging/My Projects.app"
+# macOS would list this copy next to the installed app.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$app" || true
+rm -rf "$app"
 ln -s /Applications "$staging/Applications"
 hdiutil create -quiet -ov -volname "My Projects" -srcfolder "$staging" -format UDZO "$dmg"
 
