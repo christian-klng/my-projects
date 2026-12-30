@@ -16,7 +16,7 @@ struct ProjectCard: View {
     /// To-dos dropped outside of a list go to the end of the first one.
     private var isTodoTarget: Bool {
         guard let list = content.lists.first else { return false }
-        return model.dropTarget == .todo(listId: list.id, index: list.open.count)
+        return model.dropTarget == .todo(listId: list.id, index: list.current(now: model.now).count)
     }
 
     private var highlight: some View {

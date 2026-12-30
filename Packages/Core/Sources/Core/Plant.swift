@@ -17,9 +17,8 @@ public struct Plant: Equatable, Sendable {
     ///   - completions: When the to-dos of the project were completed, in any order.
     ///   - timeZone: Decides when a week starts. Weeks run from Monday to Sunday.
     public init(createdAt: Date, completions: [Date], now: Date, timeZone: TimeZone = .current) {
-        var calendar = Calendar(identifier: .iso8601)
-        calendar.timeZone = timeZone
-        func week(of date: Date) -> Date { calendar.dateInterval(of: .weekOfYear, for: date)!.start }
+        let calendar = Calendar.weeks(in: timeZone)
+        func week(of date: Date) -> Date { calendar.startOfWeek(for: date) }
 
         let counts = Dictionary(completions.map { (week(of: $0), 1) }, uniquingKeysWith: +)
         let firstWeek = week(of: createdAt)
@@ -38,4 +37,15 @@ public struct Plant: Equatable, Sendable {
         self.stage = stage
         completedThisWeek = counts[currentWeek] ?? 0
     }
+}
+
+extension Calendar {
+    /// A calendar whose weeks run from Monday to Sunday.
+    static func weeks(in timeZone: TimeZone) -> Calendar {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = timeZone
+        return calendar
+    }
+
+    func startOfWeek(for date: Date) -> Date { dateInterval(of: .weekOfYear, for: date)!.start }
 }

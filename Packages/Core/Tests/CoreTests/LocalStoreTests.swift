@@ -154,19 +154,52 @@ struct LocalStoreTests {
         #expect(try store.board().projects.isEmpty)
     }
 
-    @Test func completedTodosAreListedSeparately() throws {
+    @Test func completedTodosStayInPlaceUntilTheWeekIsOver() throws {
         let (_, list, first) = try makeTodo()
         let second = try store.createTodo(in: list.id, title: "Second")
         try store.setCompleted(first.id, true)
-        let completedAt = try content(of: list).completed.first?.completedAt
+        let completedAt = try content(of: list).todos.first?.completedAt
         clock.advance(by: 60)
-        try store.setCompleted(second.id, true)
         try store.setCompleted(first.id, true)
-        #expect(try content(of: list).completed.map(\.id) == [second.id, first.id])
-        #expect(try content(of: list).completed.last?.completedAt == completedAt)
+        #expect(try content(of: list).todos.first?.completedAt == completedAt)
+
+        var shown = try content(of: list)
+        #expect(shown.current(now: clock.now).map(\.id) == [first.id, second.id])
+        #expect(shown.archived(now: clock.now).isEmpty)
+        #expect(shown.open.map(\.id) == [second.id])
+
+        let nextWeek = clock.now.addingTimeInterval(7 * 86400)
+        #expect(shown.current(now: nextWeek).map(\.id) == [second.id])
+        #expect(shown.archived(now: nextWeek).map(\.id) == [first.id])
 
         try store.setCompleted(first.id, false)
-        #expect(try content(of: list).open.map(\.id) == [first.id])
+        shown = try content(of: list)
+        #expect(shown.current(now: nextWeek).map(\.id) == [first.id, second.id])
+    }
+
+    @Test func archiveStartsOnMonday() throws {
+        let list = TodoList(id: UUID(), projectId: UUID(), title: "", position: 1, createdAt: .distantPast)
+        let berlin = try #require(TimeZone(identifier: "Europe/Berlin"))
+        func date(_ text: String) throws -> Date { try Date(text, strategy: .iso8601) }
+        // Monday starts at 23:00 UTC in Berlin.
+        let todos = try ["2026-12-19T12:00:00Z", "2026-12-20T22:59:59Z", "2026-12-20T23:00:00Z"].map {
+            Todo(id: UUID(), listId: list.id, title: $0, position: 1, completedAt: try date($0), createdAt: .distantPast)
+        }
+        let content = Board.ListContent(list: list, todos: todos)
+        let sunday = try date("2026-12-27T22:00:00Z")
+        #expect(content.current(now: sunday, timeZone: berlin) == [todos[2]])
+        #expect(content.archived(now: sunday, timeZone: berlin) == [todos[1], todos[0]])
+        #expect(content.current(now: try date("2026-12-27T23:00:00Z"), timeZone: berlin).isEmpty)
+    }
+
+    @Test func todosMoveBesideCompletedOnes() throws {
+        let (_, list, first) = try makeTodo()
+        let ids = try ["b", "c"].map { try store.createTodo(in: list.id, title: $0).id }
+        try store.setCompleted(ids[0], true)
+        try store.moveTodo(first.id, to: list.id, after: ids[0])
+        #expect(try content(of: list).todos.map(\.id) == [ids[0], first.id, ids[1]])
+        let new = try store.createTodo(in: list.id, title: "d")
+        #expect(try content(of: list).todos.last?.id == new.id)
     }
 
     @Test func deletedTodosStillCountForThePlant() throws {

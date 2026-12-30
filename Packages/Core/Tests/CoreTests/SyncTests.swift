@@ -36,7 +36,7 @@ struct SyncTests {
             let copy = try #require(b.store.board().projects.first { $0.id == project.id })
             #expect(copy.project.logo == Data([0, 127, 255]))
             #expect(copy.lists.first?.open.first?.title == #"Quote " and \ and 🌱"#)
-            #expect(copy.lists.first?.completed.count == 1)
+            #expect(copy.lists.first?.todos.count { $0.completedAt != nil } == 1)
             #expect(try !a.store.hasPendingChanges())
             #expect(try !b.store.hasPendingChanges())
         }

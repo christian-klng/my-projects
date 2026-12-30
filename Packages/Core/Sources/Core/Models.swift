@@ -55,11 +55,24 @@ public struct Board: Equatable, Sendable {
 
     public struct ListContent: Identifiable, Equatable, Sendable {
         public let list: TodoList
-        /// In the order the user chose.
-        public let open: [Todo]
-        /// Most recently completed first.
-        public let completed: [Todo]
+        /// All to-dos in the order the user chose.
+        public let todos: [Todo]
         public var id: UUID { list.id }
+
+        public var open: [Todo] { todos.filter { $0.completedAt == nil } }
+
+        /// Open to-dos and those completed in this week, which stay in their place until the week is over.
+        public func current(now: Date, timeZone: TimeZone = .current) -> [Todo] {
+            let week = Calendar.weeks(in: timeZone).startOfWeek(for: now)
+            return todos.filter { $0.completedAt.map { $0 >= week } ?? true }
+        }
+
+        /// To-dos completed before this week, most recently completed first.
+        public func archived(now: Date, timeZone: TimeZone = .current) -> [Todo] {
+            let week = Calendar.weeks(in: timeZone).startOfWeek(for: now)
+            return todos.filter { $0.completedAt.map { $0 < week } ?? false }
+                .sorted { $0.completedAt! > $1.completedAt! }
+        }
     }
 
     public let projects: [ProjectContent]

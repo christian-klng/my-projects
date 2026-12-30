@@ -38,8 +38,8 @@ extension TodoList: SyncedRecord {
 extension Todo: SyncedRecord {
     public static let databaseTableName = "todos"
 
-    static func open(in listId: UUID) -> QueryInterfaceRequest<Self> {
-        live().filter(Column("list_id") == listId.databaseText).filter(Column("completed_at") == nil)
+    static func live(in listId: UUID) -> QueryInterfaceRequest<Self> {
+        live().filter(Column("list_id") == listId.databaseText)
     }
 }
 

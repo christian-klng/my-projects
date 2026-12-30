@@ -40,7 +40,8 @@ Bereich öffnet ihn groß.
 - **To-do:** Kreis zum Abschließen, Emoji per macOS-Emoji-Auswahl, Dringend-Markierung, Löschen
   im Kontextmenü. Drag and Drop innerhalb und zwischen Listen, auch zwischen Bereichen.
 - **Reihenfolge:** wie von dir sortiert. „Dringend“ hebt hervor, verschiebt aber nichts.
-  Abgeschlossene To-dos wandern ans Ende und sind einklappbar.
+  Abgeschlossene To-dos bleiben bis Ende der Woche durchgestrichen an ihrem Platz. Danach wandern sie
+  in einen einklappbaren Bereich am Ende der Liste.
 - **Bereich:** Farbe aus den Apple-Systemfarben, Logo als SF Symbol oder eigenes Bild.
 
 ## 3. Pflanze

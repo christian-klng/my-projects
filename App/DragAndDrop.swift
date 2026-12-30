@@ -47,8 +47,8 @@ extension AppModel {
         }
         switch (dragged, dropTarget) {
         case let (.todo(id), .todo(listId, index)):
-            let open = board.projects.flatMap(\.lists).first { $0.id == listId }?.open ?? []
-            let previous = open.prefix(index).last { $0.id != id }?.id
+            let todos = board.projects.flatMap(\.lists).first { $0.id == listId }?.current(now: now) ?? []
+            let previous = todos.prefix(index).last { $0.id != id }?.id
             perform { try $0.moveTodo(id, to: listId, after: previous) }
         case let (.project(id), .project(targetId)) where id != targetId:
             let ids = board.projects.map(\.id)
@@ -120,7 +120,7 @@ private struct AreaDrop: ViewModifier {
 
     func body(content: Content) -> some View {
         content.onDrop(of: [.todo, .project], delegate: ItemDrop(model: model, projectId: projectId) { _ in
-            list.map { .todo(listId: $0.id, index: $0.open.count) }
+            list.map { .todo(listId: $0.id, index: $0.current(now: model.now).count) }
         })
     }
 }

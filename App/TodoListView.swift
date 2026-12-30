@@ -14,10 +14,13 @@ struct TodoListView: View {
     /// Shows the whole project.
     var onOpen: () -> Void = {}
 
-    @State private var showsCompleted = false
+    @State private var showsArchived = false
     @State private var isConfirmingDeletion = false
 
-    private var visible: ArraySlice<Todo> { content.open.prefix(lines ?? .max) }
+    private var todos: [Todo] { content.current(now: model.now) }
+    private var visible: ArraySlice<Todo> { todos.prefix(lines ?? .max) }
+    /// To-dos completed before this week.
+    private var archived: [Todo] { content.archived(now: model.now) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -34,10 +37,10 @@ struct TodoListView: View {
                     .frame(height: lines == nil ? nil : ListsLayout.rowHeight)
                     .padding(.trailing, inset(ofLine: visible.count))
                     .overlay(alignment: .top) {
-                        if content.open.isEmpty { InsertionLine(target: .todo(listId: content.id, index: 0)) }
+                        if todos.isEmpty { InsertionLine(target: .todo(listId: content.id, index: 0)) }
                     }
             }
-            if lines == nil && !content.completed.isEmpty { completed }
+            if lines == nil && !archived.isEmpty { archive }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .contentShape(.rect)
@@ -55,11 +58,11 @@ struct TodoListView: View {
                 model.perform { try $0.updateList(content.id) { $0.title = title } }
             }
             Spacer(minLength: 0)
-            if visible.count < content.open.count {
-                Button("+\(content.open.count - visible.count)", action: onOpen)
+            if visible.count < todos.count {
+                Button("+\(todos.count - visible.count)", action: onOpen)
                     .buttonStyle(.plain)
                     .monospacedDigit()
-                    .accessibilityLabel("\(content.open.count - visible.count) more")
+                    .accessibilityLabel("\(todos.count - visible.count) more")
                     .help("Show All")
             }
         }
@@ -90,14 +93,14 @@ struct TodoListView: View {
     }
 
     @ViewBuilder
-    private var completed: some View {
+    private var archive: some View {
         Button {
-            withAnimation(.snappy) { showsCompleted.toggle() }
+            withAnimation(.snappy) { showsArchived.toggle() }
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "checkmark")
-                Text(content.completed.count, format: .number)
-                Image(systemName: "chevron.right").rotationEffect(.degrees(showsCompleted ? 90 : 0))
+                Text(archived.count, format: .number)
+                Image(systemName: "chevron.right").rotationEffect(.degrees(showsArchived ? 90 : 0))
             }
             .font(.caption.weight(.medium))
             .foregroundStyle(.tertiary)
@@ -106,10 +109,10 @@ struct TodoListView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(content.completed.count) completed")
+        .accessibilityLabel("\(archived.count) completed")
 
-        if showsCompleted {
-            ForEach(content.completed) { TodoRow(todo: $0, color: color) }
+        if showsArchived {
+            ForEach(archived) { TodoRow(todo: $0, color: color) }
         }
     }
 

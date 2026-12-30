@@ -66,13 +66,7 @@ public final class LocalStore: Sendable {
             """), by: { $0["project_id"] as UUID })
         return Board(projects: try Project.live().fetchAll(db).map { project in
             Board.ProjectContent(project: project, lists: (lists[project.id] ?? []).map { list in
-                let todos = todos[list.id] ?? []
-                return Board.ListContent(
-                    list: list,
-                    open: todos.filter { $0.completedAt == nil },
-                    completed: todos.filter { $0.completedAt != nil }
-                        .sorted { $0.completedAt! > $1.completedAt! }
-                )
+                Board.ListContent(list: list, todos: todos[list.id] ?? [])
             }, completions: (completions[project.id] ?? []).map { $0["completed_at"] })
         })
     }
@@ -157,7 +151,7 @@ public final class LocalStore: Sendable {
             let _: TodoList = try self.find(listId, db)
             let todo = Todo(
                 id: UUID(), listId: listId, title: title,
-                position: try self.position(in: Todo.open(in: listId), after: .end, db, date), createdAt: date
+                position: try self.position(in: Todo.live(in: listId), after: .end, db, date), createdAt: date
             )
             try self.insert(todo, db, date)
             return todo
@@ -177,12 +171,12 @@ public final class LocalStore: Sendable {
         }
     }
 
-    /// Moves a to-do into a list of any project, behind an open to-do there or to the front.
+    /// Moves a to-do into a list of any project, behind a to-do there or to the front.
     public func moveTodo(_ id: UUID, to listId: UUID, after previous: UUID?) throws {
         try write { db, date in
             let _: TodoList = try self.find(listId, db)
             let position = try self.position(
-                in: Todo.open(in: listId), after: .item(previous), moving: id, db, date
+                in: Todo.live(in: listId), after: .item(previous), moving: id, db, date
             )
             try self.update(id, db, date) { (todo: inout Todo) in
                 todo.listId = listId
