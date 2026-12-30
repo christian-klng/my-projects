@@ -6,6 +6,8 @@ struct TodoRow: View {
     let todo: Todo
     let color: Color
     var lineLimit = 3
+    /// Shows the day of completion at the end of the row.
+    var showsCompletionDate = false
 
     @State private var isHovered = false
     @State private var isPickingEmoji = false
@@ -19,6 +21,7 @@ struct TodoRow: View {
             }
             .foregroundStyle(isCompleted ? AnyShapeStyle(color) : AnyShapeStyle(.secondary))
             .contentTransition(.symbolEffect(.replace))
+            .help(completionHelp)
 
             if let emoji = todo.emoji {
                 Button { isPickingEmoji = true } label: { Text(emoji) }
@@ -38,6 +41,14 @@ struct TodoRow: View {
                 Image(systemName: "exclamationmark.circle.fill")
                     .foregroundStyle(.red)
                     .accessibilityLabel("Urgent")
+            }
+            if showsCompletionDate, let date = todo.completedAt {
+                Text(date, format: Self.format(for: date, now: model.now))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .help(completionHelp)
             }
         }
         .labelStyle(.iconOnly)
@@ -68,6 +79,17 @@ struct TodoRow: View {
                 model.perform { try $0.deleteTodo(todo.id) }
             }
         }
+    }
+
+    private var completionHelp: String {
+        guard let date = todo.completedAt else { return "Complete" }
+        return "Completed \(date.formatted(date: .abbreviated, time: .shortened))"
+    }
+
+    /// The day and month, and the year if it is not the current one.
+    private static func format(for date: Date, now: Date) -> Date.FormatStyle {
+        let format = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        return Calendar.current.isDate(date, equalTo: now, toGranularity: .year) ? format : format.year()
     }
 
     private var hoverControls: some View {

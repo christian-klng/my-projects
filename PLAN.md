@@ -41,7 +41,8 @@ Bereich öffnet ihn groß.
   im Kontextmenü. Drag and Drop innerhalb und zwischen Listen, auch zwischen Bereichen.
 - **Reihenfolge:** wie von dir sortiert. „Dringend“ hebt hervor, verschiebt aber nichts.
   Abgeschlossene To-dos bleiben bis Ende der Woche durchgestrichen an ihrem Platz. Danach wandern sie
-  in einen einklappbaren Bereich am Ende der Liste.
+  in einen einklappbaren Bereich am Ende der Liste und zeigen dort den Tag, an dem sie erledigt wurden.
+  Den genauen Zeitpunkt zeigt der Tooltip des Häkchens.
 - **Bereich:** Farbe aus den Apple-Systemfarben, Logo als SF Symbol oder eigenes Bild.
 
 ## 3. Pflanze

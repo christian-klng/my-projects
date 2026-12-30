@@ -112,7 +112,7 @@ struct TodoListView: View {
         .accessibilityLabel("\(archived.count) completed")
 
         if showsArchived {
-            ForEach(archived) { TodoRow(todo: $0, color: color) }
+            ForEach(archived) { TodoRow(todo: $0, color: color, showsCompletionDate: true) }
         }
     }
 
